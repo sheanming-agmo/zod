@@ -394,6 +394,22 @@ test("cuid", () => {
   }
 });
 
+test("bad cuid", () => {
+  // Strings containing non-base36 characters that the old denylist regex
+  // (/^c[^\s-]{8,}$/i) accepted. The new regex restricts the body to
+  // [0-9a-z], matching the actual CUID v1 base36 format. See #3621.
+  const cuid = z.string().cuid();
+  const previouslyAcceptedNonCuids = [
+    "cly63t164000245zw008pggon';select1;", // SQLi-shaped (no whitespace, no hyphen)
+    "c<script>alert(1)</script>aaaaaa", // XSS-shaped
+    "c{};alert(1)//", // bracket / curly chars
+    "c0123_45678", // underscore is not base36
+  ];
+  for (const s of previouslyAcceptedNonCuids) {
+    expect(cuid.safeParse(s).success).toEqual(false);
+  }
+});
+
 test("cuid2", () => {
   const cuid2 = z.string().cuid2();
   const validStrings = [
